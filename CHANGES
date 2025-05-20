@@ -1,3 +1,6 @@
+2025-05-20 UNRELEASED
+  - Add new logger option for authenticate_message
+
 2024-06-24 Version 0.16.3
   - Update expected test results to also be compatible with dkimpy >= 1.1.7
   - Update PSL from upstream

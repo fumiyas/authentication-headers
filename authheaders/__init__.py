@@ -275,9 +275,9 @@ def check_spf(ip, mail_from, helo):
         return SPFAuthenticationResult(result=None, reason=None, smtp_mailfrom=mail_from, smtp_helo=helo)
 
 
-def check_dkim(msg, dnsfunc=None):
+def check_dkim(msg, dnsfunc=None, logger=None):
     try:
-        d = DKIM(msg)
+        d = DKIM(msg, logger=logger)
         if(dnsfunc):
             res = d.verify(dnsfunc=dnsfunc) and 'pass' or 'fail'
         else:
@@ -304,7 +304,7 @@ def check_arc(msg, logger=None, dnsfunc=None):
     @param dnsfunc: An optional dns lookup function (intended for testing)
     """
 
-    a = ARC(msg)
+    a = ARC(msg, logger=logger)
     try:
         if(dnsfunc):
             cv, results, comment = a.verify(dnsfunc=dnsfunc)
@@ -384,7 +384,7 @@ def check_dmarc(msg, spf_result=None, dkim_result=None, dnsfunc=None, psddmarc=F
         return DMARCAuthenticationResult(result=result, header_from=from_domain)
 
 
-def authenticate_message(msg, authserv_id, prev=None, spf=False, dkim=True, arc=False, dmarc=True, ip=None, mail_from=None, helo=None, dnsfunc=None, psddmarc=False, dmarcbis=False):
+def authenticate_message(msg, authserv_id, prev=None, spf=False, dkim=True, arc=False, dmarc=True, ip=None, mail_from=None, helo=None, dnsfunc=None, psddmarc=False, dmarcbis=False, logger=None):
     """Authenticate an RFC822 message and return the Authentication-Results header
     @param msg: an RFC822 formatted message (with either \\n or \\r\\n line endings)
     @param authserv_id: The id of the server performing the authentication
@@ -399,6 +399,7 @@ def authenticate_message(msg, authserv_id, prev=None, spf=False, dkim=True, arc=
     @param mail_from: (SPF) Sender declared in MAIL FROM
     @param helo: (SPF) EHLO/HELO domain of incoming message
     @param dnsfunc: An optional dns lookup function (intended for testing)
+    @param logger: An optional logger
     @return: The Authentication-Results header
     """
 
@@ -419,11 +420,11 @@ def authenticate_message(msg, authserv_id, prev=None, spf=False, dkim=True, arc=
         results.append(spf_result)
 
     if dkim and not dkim_result:
-        dkim_result = check_dkim(msg, dnsfunc=dnsfunc)
+        dkim_result = check_dkim(msg, dnsfunc=dnsfunc, logger=logger)
         results.append(dkim_result)
 
     if arc and not arc_result:
-        arc_result = check_arc(msg, None, dnsfunc=dnsfunc)
+        arc_result = check_arc(msg, dnsfunc=dnsfunc, logger=logger)
         results.append(arc_result)
 
     if dmarc:
