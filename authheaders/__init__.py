@@ -45,12 +45,8 @@ __all__ = [
 
 def get_domain_part(address):
     '''Return domain part of an email address'''
-    if sys.version_info < (3, 0) and isinstance(address, str):
-        address = bytes(address)
-    elif isinstance(address, str):
-        address = bytes(address, 'utf8')
-    res = re.findall(b'@([a-z0-9.]+)', address, re.IGNORECASE)
-    return res[0].lower().decode('ascii')
+    res = re.findall(r'@([-a-z0-9.]+)', address, re.IGNORECASE)
+    return res[-1].lower()
 
 
 def check_psddmarc_list(psdname, dnsfunc=dns_query):
