@@ -232,11 +232,13 @@ def dmarc_per_from(from_domain, spf_result=None, dkim_result=None, dnsfunc=None,
         if not policy_only and spf_result and spf_result.result == "pass":
             # The domain in SPF results often includes the local part, even though
             # generally it SHOULD NOT (RFC 7601, Section 2.7.2, last paragraph).
-            try:
-                mail_from_domain = get_domain_part(spf_result.smtp_mailfrom)
-            except IndexError:
-                mail_from_domain = None
-            spf_result.smtp_mailfrom = mail_from_domain
+            mail_from_domain = spf_result.smtp_mailfrom
+            if mail_from_domain is not None and '@' in mail_from_domain:
+                try:
+                    mail_from_domain = get_domain_part(mail_from_domain)
+                    spf_result.smtp_mailfrom = mail_from_domain
+                except IndexError:
+                    mail_from_domain = None
             if aspf == "s" and from_domain == mail_from_domain:
                 result = "pass"
             elif aspf == "r" and get_org_domain(from_domain) == get_org_domain(mail_from_domain):

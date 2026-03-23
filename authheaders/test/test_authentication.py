@@ -145,10 +145,30 @@ Y+vtSBczUiKERHv1yRbcaQtZFh5wtiRrN04BLUTD21MycBX5jYchHjPY/wIDAQAB""",
         res = authenticate_message(self.message8, "example.com", spf=False, dnsfunc=self.dnsfunc)
         self.assertEqual(res, "Authentication-Results: example.com; dkim=pass header.d=example.com header.i=@example.com; dmarc=pass (Used From Domain Record) header.from=example.com policy.dmarc=reject")
 
-    def test_prev(self):
+    def test_authenticate_dkim_prev_spf(self):
         prev = "Authentication-Results: example.com; spf=pass smtp.mailfrom=gmail.com"
-        res = authenticate_message(self.message2, "example.com", prev=prev, spf=False, dmarc=False, dnsfunc=self.dnsfunc)
-        self.assertEqual(res, "Authentication-Results: example.com; spf=pass smtp.mailfrom=gmail.com; dkim=pass header.d=example.com header.i=@example.com")
+        res = authenticate_message(self.message2, "example.com", prev=prev, spf=False, dkim=True, dmarc=False, dnsfunc=self.dnsfunc)
+        self.assertEqual(res, f"{prev}; dkim=pass header.d=example.com header.i=@example.com")
+
+    def test_authenticate_dmarc_prev_spf(self):
+        prev = "Authentication-Results: example.com; spf=pass smtp.mailfrom=gmail.com"
+        res = authenticate_message(self.message2, "example.com", prev=prev, spf=False, dkim=True, dmarc=True, dnsfunc=self.dnsfunc)
+        self.assertEqual(res, f"{prev}; dkim=pass header.d=example.com header.i=@example.com; dmarc=pass (Used From Domain Record) header.from=example.com policy.dmarc=reject")
+
+    def test_authenticate_dmarc_prev_spf_mailfrom_at_domain(self):
+        prev = "Authentication-Results: example.com; spf=pass smtp.mailfrom=bogus@gmail.com"
+        res = authenticate_message(self.message2, "example.com", prev=prev, spf=False, dkim=True, dmarc=True, dnsfunc=self.dnsfunc)
+        self.assertEqual(res, f"{prev.replace('bogus@', '')}; dkim=pass header.d=example.com header.i=@example.com; dmarc=pass (Used From Domain Record) header.from=example.com policy.dmarc=reject")
+
+    def test_authenticate_dmarc_prev_spf_mailfrom_at_invalid(self):
+        prev = "Authentication-Results: example.com; spf=pass smtp.mailfrom=bogus@"
+        res = authenticate_message(self.message2, "example.com", prev=prev, spf=False, dkim=True, dmarc=True, dnsfunc=self.dnsfunc)
+        self.assertEqual(res, f"{prev}; dkim=pass header.d=example.com header.i=@example.com; dmarc=pass (Used From Domain Record) header.from=example.com policy.dmarc=reject")
+
+    def test_authenticate_dmarc_prev_spf_no_mailfrom(self):
+        prev = "Authentication-Results: example.com; spf=pass"
+        res = authenticate_message(self.message2, "example.com", prev=prev, spf=False, dkim=True, dmarc=True, dnsfunc=self.dnsfunc)
+        self.assertEqual(res, f"{prev}; dkim=pass header.d=example.com header.i=@example.com; dmarc=pass (Used From Domain Record) header.from=example.com policy.dmarc=reject")
 
     def test_get_domain_part(self):
         froms_to_test = [['test@example.com', 'example.com'], [""""Test, User" <test@example.com>""", 'example.com'], ["""Test User <test@sub2.example.biz>""", 'sub2.example.biz'], ["""=?UTF-8?B?QmVkIEJhdGggJiBCZXlvbmQ=?=<BdBth&Byond@example.com>""", 'example.com'], ]
